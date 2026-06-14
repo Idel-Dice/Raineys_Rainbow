@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rainey's Rainbow Game</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700&family=Great+Vibes&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d1a;
+      --surface: #16162a;
+      --text: #e8e8f4;
+      --muted: #7070a0;
+      --red:    #ff3b3b;
+      --orange: #ff8c00;
+      --yellow: #ffd700;
+      --green:  #39d353;
+      --blue:   #2196f3;
+      --violet: #9c27b0;
+      --red-glow:    rgba(255, 59, 59, 0.7);
+      --orange-glow: rgba(255, 140, 0, 0.7);
+      --yellow-glow: rgba(255, 215, 0, 0.7);
+      --green-glow:  rgba(57, 211, 83, 0.7);
+      --blue-glow:   rgba(33, 150, 243, 0.7);
+      --violet-glow: rgba(156, 39, 176, 0.7);
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Nunito', sans-serif;
+      color: var(--text);
+      gap: 32px;
+      padding: 24px;
+      background-image: radial-gradient(ellipse at 50% 0%, rgba(100,60,200,0.15) 0%, transparent 70%);
+    }
+
+    header {
+      text-align: center;
+    }
+
+    h1 {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      letter-spacing: 0.02em;
+      background: linear-gradient(90deg, var(--red), var(--orange), var(--yellow), var(--green), var(--blue), var(--violet));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 4px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    /* ── STATUS BAR ── */
+    .status-bar {
+      display: flex;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat-value {
+      font-family: 'Fredoka One', cursive;
+      font-size: 2rem;
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-top: 2px;
+    }
+
+    /* ── RAINBOW SVG WRAPPER ── */
+    .rainbow-wrap {
+      width: min(540px, 92vw);
+    }
+
+    .rainbow-wrap svg {
+      width: 100%;
+      height: auto;
+      overflow: visible;
+      filter: drop-shadow(0 8px 40px rgba(0,0,0,0.6));
+    }
+
+    /* Arc slices — default dim state */
+    .arc {
+      cursor: pointer;
+      transition: opacity 0.12s, filter 0.12s;
+      opacity: 0.28;
+    }
+
+    .arc:hover { opacity: 0.55; }
+
+    .arc.lit {
+      opacity: 1;
+      filter: brightness(1.35);
+    }
+
+    .arc.active {
+      opacity: 1;
+      filter: brightness(1.6);
+    }
+
+    /* gap ring — purely cosmetic */
+    .gap { pointer-events: none; }
+
+    /* ── START BUTTON ── */
+    .center-btn {
+      display: block;
+      width: 100%;
+      margin-top: 14px;
+      height: 52px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(90deg,
+        #ff3b3b 0%,
+        #ff8c00 20%,
+        #ffd700 38%,
+        #39d353 54%,
+        #2196f3 72%,
+        #9c27b0 100%
+      );
+      color: #fff;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.5rem;
+      letter-spacing: 0.18em;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.45);
+      cursor: pointer;
+      box-shadow:
+        0 0 0 3px rgba(255,255,255,0.12),
+        0 6px 28px rgba(0,0,0,0.5);
+      transition: filter 0.15s, transform 0.1s, box-shadow 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .center-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 60%);
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
+    .center-btn:hover:not(:disabled) {
+      filter: brightness(1.12);
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.22), 0 8px 36px rgba(0,0,0,0.55);
+    }
+
+    .center-btn:active:not(:disabled) { transform: scale(0.98); }
+    .center-btn:disabled { opacity: 0.35; cursor: default; }
+
+    /* ── MESSAGE ── */
+    .message {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.3rem;
+      min-height: 2rem;
+      text-align: center;
+      letter-spacing: 0.04em;
+      transition: color 0.2s;
+    }
+
+    .message.fail  { color: var(--red); }
+    .message.win   { color: var(--green); }
+    .message.idle  { color: var(--muted); }
+
+    /* ── BUTTONS ── */
+    .btn {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1rem;
+      letter-spacing: 0.06em;
+      padding: 10px 32px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+
+    .btn:active { transform: scale(0.96); }
+
+    .btn-start {
+      background: linear-gradient(135deg, #6a3de8, #9c27b0);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(106,61,232,0.4);
+    }
+
+    .btn-reset {
+      background: linear-gradient(135deg, #c0392b, #e74c3c);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(231,76,60,0.4);
+    }
+
+    .btn:hover { box-shadow: 0 6px 24px rgba(255,255,255,0.12); }
+
+    .hidden { display: none !important; }
+
+    /* ── DEDICATION ── */
+    .dedication {
+      position: fixed;
+      bottom: 18px;
+      right: 22px;
+      font-family: 'Great Vibes', cursive;
+      font-size: 1.35rem;
+      color: rgba(220, 200, 255, 0.72);
+      text-shadow: 0 1px 8px rgba(130, 60, 200, 0.4);
+      pointer-events: none;
+      line-height: 1.4;
+      text-align: right;
+    }
+
+    /* ── SPEED INDICATOR ── */
+    .speed-dots {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 4px;
+    }
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.3s;
+    }
+    .dot.on { background: var(--yellow); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Rainey's Rainbow Game</h1>
+  <p class="subtitle">A spectral memory challenge</p>
+</header>
+
+<div class="status-bar">
+  <div class="stat">
+    <div class="stat-value" id="levelDisplay">—</div>
+    <div class="stat-label">Level</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value" id="bestDisplay">0</div>
+    <div class="stat-label">Best</div>
+  </div>
+</div>
+
+<!-- Rainbow SVG -->
+<div class="rainbow-wrap">
+  <!--
+    Half-circle rainbow: 6 arcs (violet outermost → red innermost).
+    Each arc is a path derived from two concentric semicircles.
+    The SVG viewBox is 0 0 540 280 (roughly a half-disc with some padding).
+    Center of the circles: (270, 270).
+    Outer radii (band edges, outside→inside): 260, 217, 174, 131, 88, 45, 20 (innermost gap)
+    Band width: ~43px each.
+  -->
+  <svg viewBox="0 0 540 290" xmlns="http://www.w3.org/2000/svg" aria-label="Rainey's Rainbow Game board">
+
+    <!-- Violet (outermost) -->
+    <path id="arc-violet" class="arc" data-color="violet"
+      d="M10,270 A260,260 0 0,1 530,270 L487,270 A217,217 0 0,0 53,270 Z"
+      fill="var(--violet)" />
+
+    <!-- Blue -->
+    <path id="arc-blue" class="arc" data-color="blue"
+      d="M53,270 A217,217 0 0,1 487,270 L444,270 A174,174 0 0,0 96,270 Z"
+      fill="var(--blue)" />
+
+    <!-- Green -->
+    <path id="arc-green" class="arc" data-color="green"
+      d="M96,270 A174,174 0 0,1 444,270 L401,270 A131,131 0 0,0 139,270 Z"
+      fill="var(--green)" />
+
+    <!-- Yellow -->
+    <path id="arc-yellow" class="arc" data-color="yellow"
+      d="M139,270 A131,131 0 0,1 401,270 L358,270 A88,88 0 0,0 182,270 Z"
+      fill="var(--yellow)" />
+
+    <!-- Orange -->
+    <path id="arc-orange" class="arc" data-color="orange"
+      d="M182,270 A88,88 0 0,1 358,270 L315,270 A45,45 0 0,0 225,270 Z"
+      fill="var(--orange)" />
+
+    <!-- Red (innermost) -->
+    <path id="arc-red" class="arc" data-color="red"
+      d="M225,270 A45,45 0 0,1 315,270 Z"
+      fill="var(--red)" />
+
+    <!-- Thin gap lines between bands for polish -->
+    <g class="gap" stroke="var(--bg)" stroke-width="2" fill="none">
+      <path d="M53,270 A217,217 0 0,1 487,270" />
+      <path d="M96,270 A174,174 0 0,1 444,270" />
+      <path d="M139,270 A131,131 0 0,1 401,270" />
+      <path d="M182,270 A88,88 0 0,1 358,270" />
+      <path d="M225,270 A45,45 0 0,1 315,270" />
+    </g>
+  </svg>
+
+  <button class="center-btn" id="startBtn">START</button>
+</div>
+
+<div class="message idle" id="message">Press START to begin</div>
+
+<div>
+  <div class="speed-dots" id="speedDots">
+    <div class="dot" id="d1"></div>
+    <div class="dot" id="d2"></div>
+    <div class="dot" id="d3"></div>
+  </div>
+  <p style="text-align:center;font-size:0.65rem;color:var(--muted);margin-top:4px;letter-spacing:0.08em;text-transform:uppercase;">speed</p>
+</div>
+
+<button class="btn btn-reset hidden" id="resetBtn">↺ Try Again</button>
+
+<div class="dedication">To Rainey,<br>Love Lucy and Evelyn</div>
+
+<script>
+  // ── AUDIO ──────────────────────────────────────────────────────────────
+  // Web Audio API — lazy-init on first user gesture to satisfy autoplay policy
+  let audioCtx = null;
+
+  function getAudioCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  // Frequencies: red = low (C3 ~130 Hz) → violet = high (C5 ~523 Hz)
+  // Using a pleasant pentatonic-ish spread across the rainbow
+  const FREQ = {
+    red:    130.81,  // C3
+    orange: 174.61,  // F3
+    yellow: 220.00,  // A3
+    green:  261.63,  // C4  (middle C)
+    blue:   349.23,  // F4
+    violet: 523.25,  // C5
+  };
+
+  function playTone(color, durationMs) {
+    try {
+      const ctx = getAudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(FREQ[color], ctx.currentTime);
+
+      // Gentle envelope: quick attack, hold, gentle release
+      const dur = durationMs / 1000;
+      gain.gain.setValueAtTime(0, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.45, ctx.currentTime + 0.02);
+      gain.gain.setValueAtTime(0.45, ctx.currentTime + dur - 0.05);
+      gain.gain.linearRampToValueAtTime(0, ctx.currentTime + dur);
+
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + dur);
+    } catch(e) { /* audio unavailable — silently skip */ }
+  }
+
+  function playErrorSound() {
+    try {
+      const ctx = getAudioCtx();
+      // Descending dissonant blip
+      [180, 140, 100].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sawtooth';
+        const t = ctx.currentTime + i * 0.13;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(0.3, t + 0.02);
+        gain.gain.linearRampToValueAtTime(0, t + 0.12);
+        osc.start(t);
+        osc.stop(t + 0.15);
+      });
+    } catch(e) {}
+  }
+  // ───────────────────────────────────────────────────────────────────────
+
+  const COLORS = ['red','orange','yellow','green','blue','violet'];
+  const GLOW = {
+    red:    '0 0 40px 12px var(--red-glow)',
+    orange: '0 0 40px 12px var(--orange-glow)',
+    yellow: '0 0 40px 12px var(--yellow-glow)',
+    green:  '0 0 40px 12px var(--green-glow)',
+    blue:   '0 0 40px 12px var(--blue-glow)',
+    violet: '0 0 40px 12px var(--violet-glow)',
+  };
+
+  // Speed tiers: {flashMs, gapMs} — gets faster as level rises
+  function speedForLevel(lvl) {
+    if (lvl <= 4)  return { flash: 600, gap: 200 };
+    if (lvl <= 8)  return { flash: 420, gap: 150 };
+    if (lvl <= 14) return { flash: 280, gap: 100 };
+    return           { flash: 180, gap: 80  };
+  }
+
+  let sequence = [];
+  let playerIndex = 0;
+  let accepting = false;
+  let best = 0;
+  let gameStarted = false;
+
+  const arcs      = {};
+  COLORS.forEach(c => { arcs[c] = document.getElementById('arc-' + c); });
+
+  const levelDisplay = document.getElementById('levelDisplay');
+  const bestDisplay  = document.getElementById('bestDisplay');
+  const message      = document.getElementById('message');
+  const startBtn     = document.getElementById('startBtn');
+  const resetBtn     = document.getElementById('resetBtn');
+  const dots         = [document.getElementById('d1'), document.getElementById('d2'), document.getElementById('d3')];
+
+  function setMessage(text, cls = '') {
+    message.className = 'message ' + cls;
+    message.textContent = text;
+  }
+
+  function updateSpeedDots(lvl) {
+    const tier = lvl <= 4 ? 1 : lvl <= 8 ? 2 : 3;
+    dots.forEach((d, i) => d.classList.toggle('on', i < tier));
+  }
+
+  function flashArc(color, ms, glowEnabled = true, withSound = true) {
+    return new Promise(resolve => {
+      const el = arcs[color];
+      el.classList.add('lit');
+      if (glowEnabled) el.style.filter = `brightness(1.7) drop-shadow(${GLOW[color]})`;
+      if (withSound) playTone(color, ms);
+      setTimeout(() => {
+        el.classList.remove('lit');
+        el.style.filter = '';
+        resolve();
+      }, ms);
+    });
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  async function playSequence() {
+    accepting = false;
+    startBtn.disabled = true;
+    setArcInteraction(false);
+
+    const { flash, gap } = speedForLevel(sequence.length);
+    updateSpeedDots(sequence.length);
+
+    for (const color of sequence) {
+      await flashArc(color, flash);
+      await sleep(gap);
+    }
+
+    accepting = true;
+    setArcInteraction(true);
+    playerIndex = 0;
+    setMessage('Your turn — repeat the pattern', '');
+  }
+
+  function setArcInteraction(on) {
+    COLORS.forEach(c => {
+      arcs[c].style.pointerEvents = on ? 'auto' : 'none';
+    });
+  }
+
+  function addToSequence() {
+    const pick = COLORS[Math.floor(Math.random() * COLORS.length)];
+    sequence.push(pick);
+  }
+
+  function startGame() {
+    sequence = [];
+    playerIndex = 0;
+    accepting = false;
+    gameStarted = true;
+    startBtn.textContent = '—';
+    startBtn.disabled = true;
+    resetBtn.classList.add('hidden');
+    levelDisplay.textContent = '1';
+    setMessage('Watch the pattern…', 'idle');
+    addToSequence();
+    setTimeout(() => playSequence(), 600);
+  }
+
+  async function handleArcClick(color) {
+    if (!accepting) return;
+
+    // Visual + audio feedback
+    playTone(color, 200);
+    arcs[color].classList.add('active');
+    arcs[color].style.filter = `brightness(1.8) drop-shadow(${GLOW[color]})`;
+    await sleep(200);
+    arcs[color].classList.remove('active');
+    arcs[color].style.filter = '';
+
+    if (color !== sequence[playerIndex]) {
+      // Wrong!
+      accepting = false;
+      setArcInteraction(false);
+      playErrorSound();
+      setMessage('Wrong! Game over.', 'fail');
+      // Flash all arcs to signal failure
+      for (let i = 0; i < 2; i++) {
+        COLORS.forEach(c => { arcs[c].style.opacity = '0.08'; });
+        await sleep(200);
+        COLORS.forEach(c => { arcs[c].style.opacity = '0.28'; });
+        await sleep(200);
+      }
+      resetBtn.classList.remove('hidden');
+      return;
+    }
+
+    playerIndex++;
+
+    if (playerIndex === sequence.length) {
+      // Completed this round!
+      accepting = false;
+      setArcInteraction(false);
+      const lvl = sequence.length;
+      if (lvl > best) { best = lvl; bestDisplay.textContent = best; }
+
+      setMessage('✓ Nice! Get ready…', 'win');
+
+      // Celebration: sweep all arcs with rising tones
+      await sleep(300);
+      for (const c of COLORS) { await flashArc(c, 80, false, true); await sleep(30); }
+      await sleep(400);
+
+      addToSequence();
+      levelDisplay.textContent = sequence.length;
+      setMessage('Watch the pattern…', 'idle');
+      await sleep(300);
+      playSequence();
+    }
+  }
+
+  // Attach arc click listeners
+  COLORS.forEach(c => {
+    arcs[c].addEventListener('click', () => handleArcClick(c));
+  });
+
+  startBtn.addEventListener('click', () => {
+    if (!gameStarted || startBtn.textContent === 'START') startGame();
+  });
+
+  resetBtn.addEventListener('click', () => {
+    gameStarted = false;
+    sequence = [];
+    accepting = false;
+    startBtn.textContent = 'START';
+    startBtn.disabled = false;
+    levelDisplay.textContent = '—';
+    resetBtn.classList.add('hidden');
+    setArcInteraction(false);
+    COLORS.forEach(c => { arcs[c].style.opacity = ''; arcs[c].style.filter = ''; });
+    updateSpeedDots(0);
+    setMessage('Press START to begin', 'idle');
+  });
+</script>
+</body>
+</html>
